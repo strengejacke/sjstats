@@ -20,6 +20,11 @@ utils::globalVariables("scaled.weights")
 #'
 #' @details Code modified from https://notstatschat.rbind.io/2015/05/26/zero-inflated-poisson-from-complex-samples/.
 #'
+#' `residuals()` returns one value per observation used to fit the model.
+#' Response residuals are the observed counts minus their fitted mixture means.
+#' Pearson residuals divide those differences by the fitted mixture standard
+#' deviations.
+#'
 #' @examples
 #' if (require("survey")) {
 #'   data(nhanes_sample)
@@ -44,6 +49,8 @@ utils::globalVariables("scaled.weights")
 #'
 #'   # print coefficients and standard errors
 #'   fit
+#'
+#'   head(residuals(fit, type = "pearson"))
 #' }
 #' @export
 svyglm.zip <- function(formula, design, ...) {
@@ -83,6 +90,46 @@ svyglm.zip <- function(formula, design, ...) {
   svyfit
 }
 
+#' @rdname svyglm.zip
+#' @param object A fitted `svyglm.zip` model.
+#' @param type Type of residuals to return, either `"pearson"` or `"response"`.
+#' @export
+residuals.svyglm.zip <- function(object, type = c("pearson", "response"), ...) {
+  type <- match.arg(type)
+  insight::check_if_installed("survey")
+  data <- stats::model.frame(object$design)
+  count_formula <- stats::formula(object)
+  rhs <- count_formula[[3L]]
+  if (is.call(rhs) && identical(rhs[[1L]], quote(`|`))) {
+    count_formula[[3L]] <- rhs[[2L]]
+    zero_formula <- stats::as.formula(call("~", rhs[[3L]]), env = environment(count_formula))
+  } else {
+    zero_formula <- stats::delete.response(stats::terms(count_formula, data = data))
+  }
+
+  count_frame <- stats::model.frame(count_formula, data = data)
+  zero_frame <- stats::model.frame(zero_formula, data = data)
+  coefficients <- stats::coef(object)
+  rate <- exp(.svyglm_zip_predictor(count_frame, coefficients, "eta."))
+  zero_logit <- .svyglm_zip_predictor(zero_frame, coefficients, "logitp.")
+  fitted_mean <- stats::plogis(-zero_logit) * rate
+  residuals <- stats::setNames(stats::model.response(count_frame) - fitted_mean, rownames(count_frame))
+
+  if (type == "pearson") {
+    residuals <- residuals / sqrt(fitted_mean * (1 + stats::plogis(zero_logit) * rate))
+  }
+  residuals
+}
+
+.svyglm_zip_predictor <- function(frame, coefficients, prefix) {
+  matrix <- stats::model.matrix(stats::terms(frame), frame)
+  link <- drop(matrix %*% coefficients[paste0(prefix, colnames(matrix))])
+  offset <- stats::model.offset(frame)
+  if (!is.null(offset)) {
+    link <- link + offset
+  }
+  link
+}
 
 # log-likelihood function used in "svymle()"
 sjstats_loglik_zip <- function(y, eta, logitp) {
