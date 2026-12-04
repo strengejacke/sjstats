@@ -30,3 +30,20 @@ test_that("t_test", {
   efc$e17age <- as.factor(efc$e17age)
   expect_error(t_test(efc, "e17age", "c161sex"), regex = "Variable provided in `select` must be numeric")
 })
+
+test_that("t_test reports counts for the groups entering the test", {
+  data <- subset(iris, Species != "setosa")
+  data$Species <- factor(data$Species, levels = c("setosa", "virginica", "versicolor"))
+  data$Sepal.Length[c(1, 2)] <- NA
+  data$Species[51] <- NA
+
+  result <- t_test(data, "Sepal.Length", "Species")
+  reference <- stats::t.test(Sepal.Length ~ Species, data = data)
+
+  expect_identical(attr(result, "group_labels"), c("virginica", "versicolor"))
+  expect_identical(attr(result, "n_groups"), c("N Group 1" = 49, "N Group 2" = 48))
+  expect_equal(attr(result, "means"), unname(reference$estimate))
+  expect_equal(result$statistic, unname(reference$statistic))
+  expect_equal(result$df, unname(reference$parameter))
+  expect_equal(result$p, reference$p.value)
+})
