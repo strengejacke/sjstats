@@ -29,3 +29,17 @@ if (.runThisTest) {
     })
   }
 }
+
+test_that("auto_prior matches brms coefficients for factor levels with spaces", {
+  skip_if_not_installed("brms")
+
+  data <- data.frame(
+    score = c(2, 3, 5, 6, 8, 10),
+    group = factor(rep(c("baseline", "outcome 2", "outcome 3"), each = 2))
+  )
+  model <- score ~ group
+  priors <- auto_prior(model, data, gaussian = TRUE)
+  available <- brms::get_prior(model, data = data)
+
+  expect_setequal(priors$coef[priors$class == "b"], available$coef[available$class == "b" & nzchar(available$coef)])
+})

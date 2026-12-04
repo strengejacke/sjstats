@@ -110,6 +110,8 @@ auto_prior <- function(formula, data, gaussian, locations = NULL) {
     f <- data[[i]]
     if (is.factor(f)) {
       i <- sprintf("%s%s", i, levels(f)[2:nlevels(f)])
+      # brms removes spaces from model matrix column names.
+      i <- gsub(" ", "", i, fixed = TRUE)
       is.fac <- c(is.fac, rep(TRUE, nlevels(f) - 1))
       scale.pred <- c(scale.pred, rep(scale.b, nlevels(f) - 1))
     } else {
