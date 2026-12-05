@@ -32,41 +32,32 @@ anova_stats <- function(model, digits = 3) {
   # get tidy summary table
   aov.sum <- aov_stat_summary(model)
 
-  # compute all model statistics
-  etasq <- aov_stat_core(aov.sum, type = "eta")
-  partial.etasq <- aov_stat_core(aov.sum, type = "peta")
-  omegasq <- aov_stat_core(aov.sum, type = "omega")
-  partial.omegasq <- aov_stat_core(aov.sum, type = "pomega")
-  epsilonsq <- aov_stat_core(aov.sum, type = "epsilon")
-
-  # compute power for each estimate
+  stratified <- inherits(model, "aovlist")
+  rows <- aov_stat_rows(aov.sum, stratified)
+  etasq <- aov_stat_core(aov.sum, "eta", rows)
+  partial.etasq <- aov_stat_core(aov.sum, "peta", rows)
+  omegasq <- aov_stat_core(aov.sum, "omega", rows)
+  partial.omegasq <- aov_stat_core(aov.sum, "pomega", rows)
+  epsilonsq <- aov_stat_core(aov.sum, "epsilon", rows)
   cohens.f <- sqrt(partial.etasq / (1 - partial.etasq))
 
-  # bind as data frame
-  anov_stat <- rbind(
-    data.frame(etasq, partial.etasq, omegasq, partial.omegasq, epsilonsq, cohens.f),
-    data.frame(etasq = NA, partial.etasq = NA, omegasq = NA, partial.omegasq = NA, epsilonsq = NA, cohens.f = NA)
-  )
-  anov_stat <- cbind(anov_stat, data.frame(aov.sum))
-
-  # get nr of terms
-  nt <- nrow(anov_stat) - 1
-
-  # finally, compute power
   as_power <- tryCatch(
-    c(.calculate_power(
-        df1 = anov_stat$df[1:nt],
-        df2 = anov_stat$df[nrow(anov_stat)],
-        effect_size = anov_stat$cohens.f[1:nt]^2
-      ),
-      NA
+    .calculate_power(
+      df1 = aov.sum$df[rows$effects],
+      df2 = aov.sum$df[rows$residuals],
+      effect_size = cohens.f^2
     ),
-    error = function(x) {
-      NA
-    }
+    error = function(x) NA_real_
   )
-
-  out <- cbind(anov_stat, data.frame(power = as_power))
+  metrics <- data.frame(etasq, partial.etasq, omegasq, partial.omegasq, epsilonsq, cohens.f)
+  effect_row <- match(seq_len(nrow(aov.sum)), rows$effects)
+  if (stratified) {
+    metrics <- metrics[effect_row, , drop = FALSE]
+    rownames(metrics) <- NULL
+  } else {
+    metrics <- rbind(metrics, as.data.frame(lapply(metrics, function(x) NA_real_)))
+  }
+  out <- cbind(metrics, data.frame(aov.sum), power = as_power[effect_row])
   out[] <- lapply(out, function(i) {
     if (is.numeric(i)) {
       round(i, digits)
@@ -82,10 +73,11 @@ anova_stats <- function(model, digits = 3) {
 
 aov_stat <- function(model, type) {
   aov.sum <- aov_stat_summary(model)
-  aov.res <- aov_stat_core(aov.sum, type)
+  rows <- aov_stat_rows(aov.sum, inherits(model, "aovlist"))
+  aov.res <- aov_stat_core(aov.sum, type, rows)
 
   if (obj_has_name(aov.sum, "stratum"))
-    attr(aov.res, "stratum") <- aov.sum[["stratum"]]
+    attr(aov.res, "stratum") <- aov.sum[["stratum"]][rows$effects]
 
   aov.res
 }
@@ -151,65 +143,48 @@ aov_stat_summary <- function(model) {
 
 
 
-aov_stat_core <- function(aov.sum, type) {
-  intercept <- .which_intercept(aov.sum$term)
-  if (length(intercept) > 0) {
-    aov.sum <- aov.sum[-intercept, ]
+aov_stat_rows <- function(aov.sum, stratified) {
+  if (!stratified) {
+    effects <- seq_len(max(0L, nrow(aov.sum) - 1L))
+    return(list(effects = effects, residuals = rep(nrow(aov.sum), length(effects))))
   }
 
-  # get mean squared of residuals
-  meansq.resid <- aov.sum[["meansq"]][nrow(aov.sum)]
-  # get total sum of squares
-  ss.total <- sum(aov.sum[["sumsq"]])
-  # get sum of squares of residuals
-  ss.resid <- aov.sum[["sumsq"]][nrow(aov.sum)]
+  strata <- aov.sum[["stratum"]]
+  if (is.null(strata)) {
+    strata <- aov.sum[["group"]]
+  }
+  if (is.null(strata)) {
+    stop("Cannot identify error strata in the ANOVA table.", call. = FALSE)
+  }
 
-  # number of terms in model
-  n_terms <- nrow(aov.sum) - 1
-
-  # number of observations
-  N <- sum(aov.sum[["df"]]) + 1
-
-
-  aovstat <- switch(type,
-    # compute omega squared for each model term
-    omega = unlist(lapply(1:n_terms, function(x) {
-      ss.term <- aov.sum[["sumsq"]][x]
-      df.term <- aov.sum[["df"]][x]
-      (ss.term - df.term * meansq.resid) / (ss.total + meansq.resid)
-    })),
-    # compute partial omega squared for each model term
-    pomega = unlist(lapply(1:n_terms, function(x) {
-      df.term <- aov.sum[["df"]][x]
-      meansq.term <- aov.sum[["meansq"]][x]
-      (df.term * (meansq.term - meansq.resid)) / (df.term * meansq.term + (N - df.term) * meansq.resid)
-    })),
-    # compute epsilon squared for each model term
-    epsilon = unlist(lapply(1:n_terms, function(x) {
-      ss.term <- aov.sum[["sumsq"]][x]
-      df.term <- aov.sum[["df"]][x]
-      (ss.term - df.term * meansq.resid) / ss.total
-    })),
-    # compute eta squared for each model term
-    eta = unlist(lapply(1:n_terms, function(x) {
-      aov.sum[["sumsq"]][x] / sum(aov.sum[["sumsq"]])
-    })),
-    # compute partial eta squared for each model term
-    cohens.f = ,
-    peta = unlist(lapply(1:n_terms, function(x) {
-      aov.sum[["sumsq"]][x] / (aov.sum[["sumsq"]][x] + ss.resid)
-    }))
-  )
-
-  # compute Cohen's F
-  if (type == "cohens.f") aovstat <- sqrt(aovstat / (1 - aovstat))
-
-  # give values names of terms
-  names(aovstat) <- aov.sum[["term"]][1:n_terms]
-
-  aovstat
+  residuals <- which(trimws(aov.sum$term) == "Residuals")
+  effects <- setdiff(seq_len(nrow(aov.sum)), residuals)
+  list(effects = effects, residuals = residuals[match(strata[effects], strata[residuals])])
 }
 
+
+aov_stat_core <- function(aov.sum, type, rows) {
+  meansq.resid <- aov.sum$meansq[rows$residuals]
+  ss.resid <- aov.sum$sumsq[rows$residuals]
+  ss.total <- sum(aov.sum$sumsq)
+  ss.term <- aov.sum$sumsq[rows$effects]
+  df.term <- aov.sum$df[rows$effects]
+  meansq.term <- aov.sum$meansq[rows$effects]
+  N <- sum(aov.sum$df) + 1
+
+  aovstat <- switch(type,
+    omega = (ss.term - df.term * meansq.resid) / (ss.total + meansq.resid),
+    pomega = (df.term * (meansq.term - meansq.resid)) / (df.term * meansq.term + (N - df.term) * meansq.resid),
+    epsilon = (ss.term - df.term * meansq.resid) / ss.total,
+    eta = ss.term / ss.total,
+    cohens.f = ,
+    peta = ss.term / (ss.term + ss.resid)
+  )
+
+  if (type == "cohens.f") aovstat <- sqrt(aovstat / (1 - aovstat))
+  names(aovstat) <- aov.sum$term[rows$effects]
+  aovstat
+}
 
 
 .which_intercept <- function(x) {

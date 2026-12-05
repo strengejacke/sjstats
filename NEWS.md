@@ -2,6 +2,8 @@
 
 * Minor bug fixes in display of output from `kruskal_wallis_test()`.
 
+* `anova_stats()` uses the matching residual row for each repeated-measures error stratum (#111).
+
 # sjstats 0.19.0
 
 * Weighted significance tests have been re-designed. The functions `weighted_ttest()`,
