@@ -67,7 +67,10 @@ by <code><a href="https://rdrr.io/pkg/pscl/man/zeroinfl.html" class="external-li
     </div>
 
     <div id="ref-usage">
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">svyglm.zip</span><span class="op">(</span><span class="va">formula</span>, <span class="va">design</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">svyglm.zip</span><span class="op">(</span><span class="va">formula</span>, <span class="va">design</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'svyglm.zip'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals</a></span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pearson"</span>, <span class="st">"response"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div id="arguments">
@@ -87,6 +90,14 @@ a specification of the survey design.</p></dd>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Other arguments passed down to <code><a href="https://rdrr.io/pkg/pscl/man/zeroinfl.html" class="external-link">zeroinfl</a></code>.</p></dd>
 
+
+<dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
+<dd><p>A fitted <code>svyglm.zip</code> model.</p></dd>
+
+
+<dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
+<dd><p>Type of residuals to return, either <code>"pearson"</code> or <code>"response"</code>.</p></dd>
+
 </dl></div>
     <div id="value">
     <h2>Value</h2>
@@ -96,6 +107,10 @@ with some additional information about the model.</p>
     <div id="details">
     <h2>Details</h2>
     <p>Code modified from https://notstatschat.rbind.io/2015/05/26/zero-inflated-poisson-from-complex-samples/.</p>
+<p><code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> returns one value per observation used to fit the model.
+Response residuals are the observed counts minus their fitted mixture means.
+Pearson residuals divide those differences by the fitted mixture standard
+deviations.</p>
     </div>
 
     <div id="ref-examples">
@@ -123,21 +138,11 @@ with some additional information about the model.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># print coefficients and standard errors</span></span></span>
 <span class="r-in"><span>  <span class="va">fit</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"pearson"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                    term estimate std.error conf.low conf.high    p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2                   age   0.0149    0.0354   0.9469    1.0879 0.6745    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     factor(RIDRETH1)2   0.0185    0.0754   0.8787    1.1810 0.8062    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     factor(RIDRETH1)3  -0.0449    0.0284   0.9043    1.0107 0.1133    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5     factor(RIDRETH1)4  -0.0240    0.0276   0.9250    1.0305 0.3843    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     factor(RIDRETH1)5   0.0371    0.0617   0.9197    1.1712 0.5470    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7        tp.(Intercept)  -1.6694    0.4717   0.0747    0.4748 &lt;0.001 ***</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8                tp.age  -0.0333    0.2831   0.5553    1.6848 0.9064    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  tp.factor(RIDRETH1)2   0.1548    0.2571   0.7053    1.9323 0.5472    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 tp.factor(RIDRETH1)3  -0.3969    0.2111   0.4446    1.0169 0.0601 .  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 tp.factor(RIDRETH1)4  -0.2330    0.3050   0.4357    1.4402 0.4450    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12 tp.factor(RIDRETH1)5  -0.3303    0.4744   0.2836    1.8214 0.4863    </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Showing robust standard errors on link-scale (untransformed).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          1          2          3          4          5          6 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -0.5105079  0.8748267  0.1973904  1.5648773  1.5190947 -1.1847927 </span>
 </code></pre></div>
     </div>
   </div>
