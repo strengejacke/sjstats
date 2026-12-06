@@ -2,9 +2,12 @@
 % Please edit documentation in R/svyglmzip.R
 \name{svyglm.zip}
 \alias{svyglm.zip}
+\alias{residuals.svyglm.zip}
 \title{Survey-weighted zero-inflated Poisson model}
 \usage{
 svyglm.zip(formula, design, ...)
+
+\method{residuals}{svyglm.zip}(object, type = c("pearson", "response"), ...)
 }
 \arguments{
 \item{formula}{An object of class \code{formula}, i.e. a symbolic description
@@ -14,6 +17,10 @@ of the model to be fitted. See 'Details' in \code{\link[pscl]{zeroinfl}}.}
 a specification of the survey design.}
 
 \item{...}{Other arguments passed down to \code{\link[pscl]{zeroinfl}}.}
+
+\item{object}{A fitted \code{svyglm.zip} model.}
+
+\item{type}{Type of residuals to return, either \code{"pearson"} or \code{"response"}.}
 }
 \value{
 An object of class \code{\link[survey]{svymle}} and \code{svyglm.zip},
@@ -28,6 +35,11 @@ by \code{\link[pscl]{zeroinfl}}.
 }
 \details{
 Code modified from https://notstatschat.rbind.io/2015/05/26/zero-inflated-poisson-from-complex-samples/.
+
+\code{residuals()} returns one value per observation used to fit the model.
+Response residuals are the observed counts minus their fitted mixture means.
+Pearson residuals divide those differences by the fitted mixture standard
+deviations.
 }
 \examples{
 if (require("survey")) {
@@ -53,5 +65,7 @@ if (require("survey")) {
 
   # print coefficients and standard errors
   fit
+
+  head(residuals(fit, type = "pearson"))
 }
 }
