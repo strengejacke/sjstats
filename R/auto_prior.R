@@ -9,11 +9,14 @@
 #'   the model terms, but no notation of interaction, splines etc. Usually,
 #'   you want only those predictors in the formula, for which automatic
 #'   priors should be generated. Add informative priors afterwards to the
-#'   returned \code{brmsprior}-object.
+#'   returned \code{brmsprior}-object. For a multivariate brms model, combine
+#'   the response formulas and pass the resulting \code{mvbrmsformula}.
 #' @param data The data that will be used to fit the model.
 #' @param gaussian Logical, if the outcome is gaussian or not.
 #' @param locations A numeric vector with location values for the priors. If
 #'   \code{locations = NULL}, \code{0} is used as location parameter.
+#'   In a multivariate model, the same \code{gaussian} and \code{locations}
+#'   settings apply to each response.
 #'
 #' @return A \code{brmsprior}-object.
 #'
@@ -62,9 +65,23 @@
 #' efc$neg_c_7d <- ifelse(efc$neg_c_7 < median(efc$neg_c_7, na.rm = TRUE), 0, 1)
 #' mf <- formula(neg_c_7d ~ c161sex + c160age + c172code + e17age)
 #' auto_prior(mf, efc, FALSE)
+#'
+#' # example with two responses
+#' f1 <- brms::bf(neg_c_7 ~ c160age)
+#' f2 <- brms::bf(e17age ~ c160age)
+#' auto_prior(f1 + f2, efc, TRUE)
 #' @export
 auto_prior <- function(formula, data, gaussian, locations = NULL) {
   insight::check_if_installed("brms")
+
+  if (inherits(formula, "mvbrmsformula")) {
+    priors <- lapply(names(formula$forms), function(response) {
+      prior <- auto_prior(formula$forms[[response]], data, gaussian, locations)
+      prior$resp <- response
+      prior
+    })
+    return(do.call(c, priors))
+  }
 
   scale.b <- 2.5
   scale.y <- 10
