@@ -75,7 +75,8 @@ models, based on the same automatic prior-scale adjustment as in
 the model terms, but no notation of interaction, splines etc. Usually,
 you want only those predictors in the formula, for which automatic
 priors should be generated. Add informative priors afterwards to the
-returned <code>brmsprior</code>-object.</p></dd>
+returned <code>brmsprior</code>-object. For a multivariate brms model, combine
+the response formulas and pass the resulting <code>mvbrmsformula</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -88,7 +89,9 @@ returned <code>brmsprior</code>-object.</p></dd>
 
 <dt id="arg-locations">locations<a class="anchor" aria-label="anchor" href="#arg-locations"></a></dt>
 <dd><p>A numeric vector with location values for the priors. If
-<code>locations = NULL</code>, <code>0</code> is used as location parameter.</p></dd>
+<code>locations = NULL</code>, <code>0</code> is used as location parameter.
+In a multivariate model, the same <code>gaussian</code> and <code>locations</code>
+settings apply to each response.</p></dd>
 
 </dl></div>
     <div id="value">
@@ -177,6 +180,21 @@ formula used in <code><a href="https://paulbuerkner.com/brms/reference/brm.html"
 <span class="r-out co"><span class="r-pr">#&gt;</span>   normal(0, 2.5)         b c172code2                       &lt;NA&gt; &lt;NA&gt;       user</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   normal(0, 2.5)         b c172code3                       &lt;NA&gt; &lt;NA&gt;       user</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  normal(0, 0.31)         b    e17age                       &lt;NA&gt; &lt;NA&gt;       user</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># example with two responses</span></span></span>
+<span class="r-in"><span><span class="va">f1</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">neg_c_7</span> <span class="op">~</span> <span class="va">c160age</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">e17age</span> <span class="op">~</span> <span class="va">c160age</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">auto_prior</span><span class="op">(</span><span class="va">f1</span> <span class="op">+</span> <span class="va">f2</span>, <span class="va">efc</span>, <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             prior     class    coef group   resp dpar nlpar   lb   ub tag</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  normal(0, 38.62) Intercept                negc7            &lt;NA&gt; &lt;NA&gt;    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   normal(0, 0.72)         b c160age        negc7            &lt;NA&gt; &lt;NA&gt;    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  normal(0, 80.99) Intercept               e17age            &lt;NA&gt; &lt;NA&gt;    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   normal(0, 1.52)         b c160age       e17age            &lt;NA&gt; &lt;NA&gt;    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  source</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    user</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    user</span>
 </code></pre></div>
     </div>
   </div>
