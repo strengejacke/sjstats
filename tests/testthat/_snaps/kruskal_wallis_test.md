@@ -5,7 +5,7 @@
     Output
       # Kruskal-Wallis test
       
-        Data: e17age by c172code (3 groups, n = 506, 180 and 156)
+        Data: e17age by c172code (3 groups, n = 498, 178 and 155)
       
         χ² = 4.05, df = 2, p = 0.132
       

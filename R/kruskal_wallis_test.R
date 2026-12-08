@@ -98,10 +98,11 @@ kruskal_wallis_test <- function(data,
     # perfom kruskal wallis test
     wt <- stats::kruskal.test(dv ~ grp, data = wcdat)
   }
-  # number of groups
+  # number of observations per group that enter the test
+  observed <- wcdat$grp[stats::complete.cases(wcdat)]
   n_groups <- vapply(
-    stats::na.omit(unique(grp)),
-    function(g) sum(grp == g, na.rm = TRUE),
+    intersect(as.character(unique(grp)), as.character(observed)),
+    function(g) sum(observed == g),
     numeric(1)
   )
 
@@ -132,7 +133,7 @@ kruskal_wallis_test <- function(data,
   colnames(dat) <- c("x", "g", "w")
 
   # number of groups
-  n_groups <- vapply(stats::na.omit(unique(grp)), function(i) {
+  n_groups <- vapply(intersect(as.character(unique(grp)), as.character(dat$g)), function(i) {
     round(sum(dat$w[dat$g == i], na.rm = TRUE))
   }, numeric(1))
 
