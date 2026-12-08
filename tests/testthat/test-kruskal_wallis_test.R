@@ -33,3 +33,16 @@ test_that("kruskal_wallis_test", {
 
   out1 <- kruskal_wallis_test(efc, "e17age", by = "c172code", weights = "weight")
 })
+
+test_that("weighted kruskal_wallis_test reports chi-squared and df for more than two groups", {
+  data(efc)
+  set.seed(123)
+  efc$weight <- abs(rnorm(nrow(efc), 1, 0.3))
+  out <- kruskal_wallis_test(efc, "e17age", by = "c172code", weights = "weight")
+  dat <- stats::na.omit(efc[c("e17age", "c172code", "weight")])
+  design <- survey::svydesign(ids = ~0, data = dat, weights = ~weight)
+  ref <- survey::svyranktest(e17age ~ c172code, design, test = "KruskalWallis")
+  expect_equal(out$Chi2, unname(ref$parameter), ignore_attr = TRUE)
+  expect_equal(out$df, 2, ignore_attr = TRUE)
+  expect_equal(out$p, unname(ref$p.value), ignore_attr = TRUE)
+})

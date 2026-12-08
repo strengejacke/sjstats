@@ -144,6 +144,15 @@ kruskal_wallis_test <- function(data,
     result <- survey::svyranktest(formula = x ~ g, design, test = "KruskalWallis")
   }
 
+  # for more than two groups, `svyranktest()` stores the chi-squared value in
+  # `parameter` and the degrees of freedom in `statistic`
+  if (identical(names(result$parameter), "Chisq")) {
+    result[c("statistic", "parameter")] <- list(
+      unname(result$parameter),
+      unname(result$statistic)
+    )
+  }
+
   out <- data.frame(
     data = paste(group_labels[1], "by", group_labels[2]),
     Chi2 = result$statistic,
