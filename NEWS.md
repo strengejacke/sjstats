@@ -2,6 +2,8 @@
 
 * Minor bug fixes in display of output from `kruskal_wallis_test()`.
 
+* `kruskal_wallis_test()` with weights reports the chi-squared value and degrees of freedom in the correct order for more than two groups.
+
 * `anova_stats()` uses the matching residual row for each repeated-measures error stratum (#111).
 
 # sjstats 0.19.0
