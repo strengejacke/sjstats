@@ -34,6 +34,26 @@ test_that("kruskal_wallis_test", {
   out1 <- kruskal_wallis_test(efc, "e17age", by = "c172code", weights = "weight")
 })
 
+test_that("kruskal_wallis_test counts only groups and observations entering the test", {
+  set.seed(1)
+  data <- data.frame(
+    y = rnorm(60),
+    g = rep(c("a", "b", "c"), 20),
+    w = runif(60, 0.5, 2)
+  )
+  data$y[data$g == "c"] <- NA
+  data$y[1] <- NA
+
+  result <- kruskal_wallis_test(data, "y", "g")
+  reference <- kruskal.test(y ~ factor(g), data = data)
+  expect_equal(unname(attr(result, "n_groups")), c(19, 20))
+  expect_equal(result$Chi2, unname(reference$statistic), ignore_attr = TRUE)
+  expect_equal(result$df, unname(reference$parameter), ignore_attr = TRUE)
+
+  weighted <- kruskal_wallis_test(data, "y", "g", weights = "w")
+  expect_length(attr(weighted, "n_groups"), 2)
+})
+
 test_that("weighted kruskal_wallis_test reports chi-squared and df for more than two groups", {
   data(efc)
   set.seed(123)
