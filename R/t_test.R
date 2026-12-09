@@ -192,7 +192,7 @@ t_test <- function(data,
   attr(out, "weighted") <- FALSE
   if (!is.null(grp)) {
     attr(out, "n_groups") <- stats::setNames(
-      c(as.numeric(table(grp))),
+      as.numeric(table(factor(tdat$grp))),
       c("N Group 1", "N Group 2")
     )
   }
