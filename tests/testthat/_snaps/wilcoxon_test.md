@@ -31,6 +31,6 @@
       
         Alternative hypothesis: true location shift is not equal to 0
       
-        V = 247, r = 0.39, Z = -2.76, p = 0.006
+        V = 5, r = 0.86, Z = -6.11, p < .001
       
 
