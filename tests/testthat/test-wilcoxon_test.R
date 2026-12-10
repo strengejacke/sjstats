@@ -21,3 +21,16 @@ test_that("wilcoxon_test", {
   out <- wilcoxon_test(d, "Sepal.Width", by = "Species")
   expect_snapshot(print(out))
 })
+
+test_that("wilcoxon_test, weights are not supported", {
+  data(efc)
+  efc$weight <- 1
+  expect_error(
+    wilcoxon_test(efc, "e17age", weights = "weight"),
+    "Weighted Wilcoxon signed-rank tests are not available"
+  )
+  expect_error(
+    wilcoxon_test(efc, c("e17age", "c160age"), weights = "weight"),
+    "Weighted Wilcoxon signed-rank tests are not available"
+  )
+})
