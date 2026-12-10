@@ -47,3 +47,9 @@ test_that("t_test reports counts for the groups entering the test", {
   expect_equal(result$df, unname(reference$parameter))
   expect_equal(result$p, reference$p.value)
 })
+
+test_that("t_test, paired needs two variables", {
+  d <- data.frame(y = c(1, 2, 3, 4, 5, 6, 7, 8, 2, 3), g = rep(c("a", "b"), 5))
+  expect_error(t_test(d, "y", by = "g", paired = TRUE), regexp = "exactly two variables")
+  expect_error(t_test(d, "y", paired = TRUE), regexp = "exactly two variables")
+})

@@ -1,5 +1,7 @@
 # sjstats 0.19.1
 
+* `t_test()` with `paired = TRUE` errors unless `select` names exactly two variables. Before, `by` or a single variable ran an unpaired or one-sample test that was labelled as paired.
+
 * `kruskal_wallis_test()` reports the number of groups and the observations per group that enter the test. Missing values in the outcome, grouping variable or weights no longer inflate the counts or add empty groups to the printed output.
 
 * Minor bug fixes in display of output from `kruskal_wallis_test()`.

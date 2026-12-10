@@ -65,6 +65,12 @@ t_test <- function(data,
   .sanitize_htest_input(data, select, by, weights, test = "t_test")
   data_name <- NULL
 
+  # a paired test needs exactly two variables, else it would silently
+  # run an unpaired or one-sample test labelled as paired
+  if (paired && length(select) != 2) {
+    insight::format_error("`paired = TRUE` requires `select` to specify exactly two variables.")
+  }
+
   # filter and remove NA
   data <- stats::na.omit(data[c(select, by, weights)])
 
