@@ -66,7 +66,7 @@
         Group 1: e17age (n = 897, mean = 79.17)
         Alternative hypothesis: true mean is not equal to 0
       
-        t = 291.31, Cohen's d = 3.17 (large effect), df = 890, p < .001
+        t = 291.31, Cohen's d = 9.76 (large effect), df = 890, p < .001
       
 
 ---
@@ -77,11 +77,11 @@
       # Two-Sample t-test (weighted)
       
         Data: e17age by e16sex
-        Group 1: 1 (n = 600, mean = 80.63)
-        Group 2: 2 (n = 296, mean = 76.19)
+        Group 1: 1 (n = 296, mean = 76.19)
+        Group 2: 2 (n = 600, mean = 80.63)
         Alternative hypothesis: true difference in means is not equal to 0
       
-        t = 8.03, Cohen's d = -0.17 (very small effect), df = 604.5, p < .001
+        t = -8.03, Cohen's d = -0.56 (medium effect), df = 604.5, p < .001
       
 
 ---
@@ -92,11 +92,11 @@
       # Two-Sample t-test (weighted)
       
         Data: e17age by c160age
-        Group 1: c160age (n = 896, mean = 79.17)
-        Group 2: e17age  (n = 896, mean = 53.40)
+        Group 1: c160age (n = 896, mean = 53.40)
+        Group 2: e17age  (n = 896, mean = 79.17)
         Alternative hypothesis: true difference in means is not equal to 0
       
-        t = 49.31, Cohen's d = -1.12 (large effect), df = 1470.0, p < .001
+        t = -49.31, Cohen's d = -2.34 (large effect), df = 1470.0, p < .001
       
 
 ---
@@ -109,6 +109,6 @@
         Data: e17age and c160age (mean difference = 25.77)
         Alternative hypothesis: true mean difference is not equal to 0
       
-        t = 54.37, Cohen's d = 1.54 (large effect), df = 889, p < .001
+        t = 54.37, Cohen's d = 1.82 (large effect), df = 889, p < .001
       
 

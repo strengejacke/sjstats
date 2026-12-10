@@ -215,8 +215,9 @@ t_test <- function(data,
   } else {
     dat <- stats::na.omit(data.frame(dv, grp, weights))
     colnames(dat) <- c("y", "g", "w")
-    # unique groups
-    groups <- unique(dat$g)
+    # groups in the order of the factor levels, which is also the order of
+    # the group labels and of the unweighted test
+    groups <- levels(droplevels(dat$g))
     # values for sample 1
     x_values <- dat$y[dat$g == groups[1]]
     x_weights <- dat$w[dat$g == groups[1]]
@@ -262,36 +263,25 @@ t_test <- function(data,
     pval <- 2 * stats::pt(-abs(test_statistic), dof)
   }
 
-  # effect size
-  dat$y <- dat$y * dat$w
-  if (is.null(y_values)) {
-    t_formula <- stats::as.formula("y ~ 1")
+  # effect size, from the weighted means and variances of the test. With equal
+  # weights, it equals the effect size of the unweighted test.
+  if (paired || is.null(y_values)) {
+    es_df <- length(x_values) - 1
+    cohens_d <- (mu_x - mu) / sqrt(var_x)
   } else {
-    t_formula <- stats::as.formula("y ~ g")
+    es_df <- length(x_values) + length(y_values) - 2
+    pooled_sd <- sqrt(
+      ((length(x_values) - 1) * var_x + (length(y_values) - 1) * var_y) / es_df
+    )
+    cohens_d <- (mu_x - mu_y - mu) / pooled_sd
   }
 
   if (nrow(dat) > 20) {
-    effect_size <- stats::setNames(
-      effectsize::cohens_d(
-        t_formula,
-        data = dat,
-        alternative = alternative,
-        mu = mu,
-        paired = FALSE
-      )$Cohens_d,
-      "Cohens_d"
-    )
+    effect_size <- stats::setNames(cohens_d, "Cohens_d")
   } else {
-    effect_size <- stats::setNames(
-      effectsize::hedges_g(
-        t_formula,
-        data = dat,
-        alternative = alternative,
-        mu = mu,
-        paired = FALSE
-      )$Hedges_g,
-      "Hedges_g"
-    )
+    # small sample correction, as in effectsize::hedges_g()
+    correction <- exp(lgamma(es_df / 2) - log(sqrt(es_df / 2)) - lgamma((es_df - 1) / 2))
+    effect_size <- stats::setNames(cohens_d * correction, "Hedges_g")
   }
 
   # return result

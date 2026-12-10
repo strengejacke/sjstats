@@ -47,3 +47,51 @@ test_that("t_test reports counts for the groups entering the test", {
   expect_equal(result$df, unname(reference$parameter))
   expect_equal(result$p, reference$p.value)
 })
+
+test_that("weighted t_test equals unweighted t_test for equal weights", {
+  set.seed(123)
+  # the second factor level appears first in the data
+  d <- data.frame(
+    y = c(rnorm(15, 1), rnorm(15, 0)),
+    g = rep(c("b", "a"), each = 15),
+    w = 1
+  )
+  d$y2 <- d$y + rnorm(30, 0.4)
+  d_small <- d[c(1:9, 16:24), ]
+
+  compare <- list(
+    list(d, list(select = "y", by = "g")),
+    list(d, list(select = "y", mu = 0.2)),
+    list(d, list(select = c("y2", "y"), paired = TRUE)),
+    list(d_small, list(select = "y", by = "g")),
+    list(d_small, list(select = c("y2", "y"), paired = TRUE))
+  )
+  for (i in compare) {
+    unweighted <- do.call(t_test, c(list(i[[1]]), i[[2]]))
+    weighted <- do.call(t_test, c(list(i[[1]]), i[[2]], weights = "w"))
+    expect_equal(weighted$statistic, unweighted$statistic, tolerance = 1e-8)
+    expect_identical(weighted$effect_size_name, unweighted$effect_size_name)
+    expect_equal(weighted$effect_size, unweighted$effect_size, tolerance = 1e-8)
+    expect_equal(attr(weighted, "means"), attr(unweighted, "means"), tolerance = 1e-8, ignore_attr = TRUE)
+  }
+})
+
+test_that("weighted t_test effect size matches data repeated by weight", {
+  set.seed(123)
+  d <- data.frame(
+    y = c(rnorm(15, 1), rnorm(15, 0)),
+    g = rep(c("b", "a"), each = 15),
+    w = sample(1:3, 30, replace = TRUE)
+  )
+  long <- d[rep(seq_len(nrow(d)), d$w), ]
+  expect_equal(
+    t_test(d, "y", mu = 0.2, weights = "w")$effect_size,
+    t_test(long, "y", mu = 0.2)$effect_size,
+    tolerance = 0.05
+  )
+  expect_equal(
+    t_test(d, "y", by = "g", weights = "w")$effect_size,
+    t_test(long, "y", by = "g")$effect_size,
+    tolerance = 0.05
+  )
+})

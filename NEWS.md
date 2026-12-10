@@ -1,5 +1,9 @@
 # sjstats 0.19.1
 
+* `t_test()` with weights computes Cohen's _d_ and Hedges' _g_ from the weighted means and standard deviations of the test. Before, it computed them from the outcome multiplied by the weights. With equal weights, the effect size now equals the one of the unweighted test.
+
+* `t_test()` with weights orders the two groups by their factor levels, as the unweighted test does. Before, it used the order in which the groups appear in the data, so the sign of the statistic could differ from the unweighted test, and the printed means and group sizes could appear under the wrong group labels.
+
 * `kruskal_wallis_test()` reports the number of groups and the observations per group that enter the test. Missing values in the outcome, grouping variable or weights no longer inflate the counts or add empty groups to the printed output.
 
 * Minor bug fixes in display of output from `kruskal_wallis_test()`.
