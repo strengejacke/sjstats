@@ -18,6 +18,10 @@ test_that("wilcoxon_test", {
 
   data(iris)
   d <- iris[iris$Species != "setosa", ]
-  out <- wilcoxon_test(d, "Sepal.Width", by = "Species")
+  # integer-valued data without zero differences: the statistic V is the same
+  # in R < 4.6.0 (zeros dropped, ties by floating point noise) and in R >= 4.6.0
+  # (Pratt zero handling, rounding to 7 digits)
+  d$Petal.Width <- round(d$Petal.Width * 10)
+  out <- wilcoxon_test(d, "Petal.Width", by = "Species")
   expect_snapshot(print(out))
 })
