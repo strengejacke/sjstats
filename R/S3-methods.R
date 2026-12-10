@@ -1,3 +1,5 @@
+utils::globalVariables(".data")
+
 #' @export
 print.svyglm.nb <- function(x, se = c("robust", "model"), digits = 4, ...) {
   se <- match.arg(se)
@@ -250,22 +252,22 @@ plot.sj_inequ_trend <- function(x, ...) {
   dat1 <- datawizard::data_to_long(x$data, select = gather.cols1, names_to = "grp", values_to = "y")
 
   # gather data for raw prevalences
-  dat2 <- datawizard::data_to_long(x$data, select = gather.cols1, names_to = "grp", values_to = "y")
+  dat2 <- datawizard::data_to_long(x$data, select = gather.cols2, names_to = "grp", values_to = "y")
 
   # Proper value names, for facet labels
   dat1$grp[dat1$grp == "rr"] <- "Rate Ratios"
   dat1$grp[dat1$grp == "rd"] <- "Rate Differences"
 
   # plot prevalences
-  gp1 <- ggplot2::ggplot(dat2, ggplot2::aes_string(x = "zeit", y = "y", colour = "grp")) +
+  gp1 <- ggplot2::ggplot(dat2, ggplot2::aes(x = .data$zeit, y = .data$y, colour = .data$grp)) +
     ggplot2::geom_smooth(method = "loess", se = FALSE) +
-    ggplot2::labs(title = "Prevalance Rates for Lower and Higher SES Groups",
-                  y = "Prevalances", x = "Time", colour = "") +
+    ggplot2::labs(title = "Prevalence Rates for Lower and Higher SES Groups",
+                  y = "Prevalences", x = "Time", colour = "") +
     ggplot2::scale_color_manual(values = c("darkblue", "darkred"), labels = c("High SES", "Low SES"))
 
 
   # plot rr and rd
-  gp2 <- ggplot2::ggplot(dat1, ggplot2::aes_string(x = "zeit", y = "y", colour = "grp")) +
+  gp2 <- ggplot2::ggplot(dat1, ggplot2::aes(x = .data$zeit, y = .data$y, colour = .data$grp)) +
     ggplot2::geom_smooth(method = "loess", se = FALSE) +
     ggplot2::facet_wrap(~grp, ncol = 1, scales = "free") +
     ggplot2::labs(title = "Proportional Change in Rate Ratios and Rate Differences",
@@ -274,6 +276,7 @@ plot.sj_inequ_trend <- function(x, ...) {
 
   suppressMessages(graphics::plot(gp1))
   suppressMessages(graphics::plot(gp2))
+  invisible(list(prevalences = gp1, inequalities = gp2))
 }
 
 

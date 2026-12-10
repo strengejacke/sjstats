@@ -1,5 +1,7 @@
 # sjstats 0.19.1
 
+* `plot()` for `inequ_trend()` drew the rate ratios and rate differences in the plot of the prevalence rates. It now draws the prevalences of the low and high status groups. It no longer uses `ggplot2::aes_string()`, which is deprecated, and it returns both plots invisibly.
+
 * `kruskal_wallis_test()` reports the number of groups and the observations per group that enter the test. Missing values in the outcome, grouping variable or weights no longer inflate the counts or add empty groups to the printed output.
 
 * Minor bug fixes in display of output from `kruskal_wallis_test()`.
