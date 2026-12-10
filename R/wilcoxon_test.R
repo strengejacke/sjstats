@@ -14,6 +14,10 @@
 #' normally distributed variables, the `t_test()` function can be used (with
 #' `paired = TRUE`).
 #'
+#' @param weights Not supported. The **survey** package provides no weighted
+#' signed-rank test, so `wilcoxon_test()` stops with an error if `weights` is
+#' not `NULL`. For two independent samples, [`mann_whitney_test()`] supports
+#' weights.
 #' @inheritParams mann_whitney_test
 #' @inherit mann_whitney_test seealso
 #'
@@ -59,9 +63,11 @@ wilcoxon_test <- function(data,
   # sanity checks
   .sanitize_htest_input(data, select, by, weights, test = "wilcoxon_test")
 
-  # alternative only if weights are NULL
-  if (!is.null(weights) && alternative != "two.sided") {
-    insight::format_error("Argument `alternative` must be `two.sided` if `weights` are specified.")
+  # survey has no weighted signed-rank test
+  if (!is.null(weights)) {
+    insight::format_error(
+      "Weighted Wilcoxon signed-rank tests are not available. Use `weights = NULL`, or use `mann_whitney_test()` for two independent samples." # nolint
+    )
   }
 
   # for paired two-sample, do groups all have same length?
@@ -86,11 +92,7 @@ wilcoxon_test <- function(data,
     y <- NULL
   }
 
-  if (is.null(weights)) {
-    .calculate_wilcox(x, y, alternative, mu, group_labels, ...)
-  } else {
-    .calculate_weighted_mwu(x, y, data[[weights]], group_labels)
-  }
+  .calculate_wilcox(x, y, alternative, mu, group_labels, ...)
 }
 
 
@@ -154,51 +156,6 @@ wilcoxon_test <- function(data,
 }
 
 
-# Weighted Mann-Whitney-Test for two groups ----------------------------------
-
-.calculate_weighted_wilcox <- function(x, y, weights, group_labels) {
-  # check if pkg survey is available
-  insight::check_if_installed("survey")
-
-  # prepare data
-  if (is.null(y)) {
-    dv <- x
-  } else {
-    dv <- x - y
-  }
-
-  dat <- stats::na.omit(data.frame(dv, weights))
-  colnames(dat) <- c("y", "w")
-
-  design <- survey::svydesign(ids = ~0, data = dat, weights = ~w)
-  result <- survey::svyranktest(formula = y ~ 1, design, test = "wilcoxon")
-
-  # statistics and effect sizes
-  z <- result$statistic
-  r <- abs(z / sqrt(nrow(dat)))
-
-  out <- data_frame(
-    group1 = group_labels[1],
-    estimate = result$estimate,
-    z = z,
-    r = r,
-    p = as.numeric(result$p.value),
-    mu = 0,
-    alternative = "two.sided"
-  )
-  # two groups?
-  if (length(group_labels) > 1) {
-    out$group2 <- group_labels[2]
-  }
-
-  attr(out, "group_labels") <- group_labels
-  attr(out, "weighted") <- TRUE
-  attr(out, "one_sample") <- length(group_labels) == 1
-  attr(out, "method") <- "wilcoxon"
-  class(out) <- c("sj_htest_wilcox", "data.frame")
-
-  out
-}
 
 
 # methods ---------------------------------------------------------------------

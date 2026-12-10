@@ -41,7 +41,10 @@ specifies only one variable that contains all samples to be compared in the
 test. If \code{by} is not a factor, it will be coerced to a factor. For
 \code{chi_squared_test()}, if \code{probabilities} is provided, \code{by} must be \code{NULL}.}
 
-\item{weights}{Name of an (optional) weighting variable to be used for the test.}
+\item{weights}{Not supported. The \strong{survey} package provides no weighted
+signed-rank test, so \code{wilcoxon_test()} stops with an error if \code{weights} is
+not \code{NULL}. For two independent samples, \code{\link[=mann_whitney_test]{mann_whitney_test()}} supports
+weights.}
 
 \item{mu}{The hypothesized difference in means (for \code{t_test()}) or location
 shift (for \code{wilcoxon_test()} and \code{mann_whitney_test()}). The default is 0.}
