@@ -21,6 +21,11 @@ epsilon-squared statistic or Cohen's F for all terms in an anovas.
 \code{anova_stats()} returns a tidy summary, including all these statistics
 and power for each term.
 }
+\details{
+These ANOVA effect sizes require sums of squares for the model terms
+and residuals. The \code{Deviance} column in an analysis-of-deviance table
+reports changes in deviance between nested models.
+}
 \examples{
 \dontshow{if (requireNamespace("car")) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
 # load sample data

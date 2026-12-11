@@ -9,6 +9,10 @@
 #'   models are coerced to \code{\link[stats]{anova}}.
 #' @param digits Amount of digits for returned values.
 #'
+#' @details These ANOVA effect sizes require sums of squares for the model terms
+#'   and residuals. The `Deviance` column in an analysis-of-deviance table
+#'   reports changes in deviance between nested models.
+#'
 #' @return A data frame with all statistics is returned (excluding confidence intervals).
 #'
 #' @references Levine TR, Hullett CR (2002): Eta Squared, Partial Eta Squared, and Misreporting of Effect Size in Communication Research.
@@ -115,7 +119,11 @@ aov_stat_summary <- function(model) {
 
   # check if object has sums of square
   if (!obj_has_name(aov.sum, "sumsq")) {
-    stop("Model object has no sums of squares. Cannot compute effect size statistic.", call. = FALSE)
+    msg <- "Model object has no sums of squares. Cannot compute effect size statistic."
+    if (inherits(model, "anova") && obj_has_name(model, "Deviance")) {
+      msg <- paste(msg, "The 'Deviance' column reports changes in deviance between models.")
+    }
+    stop(msg, call. = FALSE)
   }
 
 
