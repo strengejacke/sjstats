@@ -2,6 +2,7 @@
 % Please edit documentation in R/Deprecated.R
 \name{r2}
 \alias{r2}
+\alias{odds_to_rr}
 \alias{cohens_f}
 \alias{eta_sq}
 \alias{epsilon_sq}
@@ -49,4 +50,17 @@ Nothing.
 }
 \description{
 A list of deprecated functions.
+}
+\details{
+Use \code{\link[effectsize:oddsratio_to_riskratio]{effectsize::oddsratio_to_riskratio()}} for the conversion
+formerly provided by \code{odds_to_rr()}. Pass a fitted logistic regression
+model to convert its odds ratios to risk ratios. The function uses the
+fitted risk at the model intercept as \code{p0} by default. Supply \code{p0} to
+choose a reference risk.
+}
+\examples{
+model <- glm(am ~ vs, data = mtcars, family = binomial())
+p0 <- predict(model, newdata = data.frame(vs = 0), type = "response")
+effectsize::oddsratio_to_riskratio(model, p0 = p0)
+
 }
