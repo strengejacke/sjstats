@@ -35,3 +35,12 @@ test_that("a regular ANOVA uses its common residual row", {
   expect_equal(result$partial.etasq, c(expected, NA_real_))
   expect_equal(result$cohens.f, c(sqrt(expected / (1 - expected)), NA_real_))
 })
+
+test_that("analysis-of-deviance tables are identified in the error", {
+  model <- glm(vs ~ wt + mpg, data = mtcars, family = binomial())
+  table <- anova(model, test = "Chisq")
+  hint <- "The 'Deviance' column reports changes in deviance between models."
+
+  expect_error(anova_stats(model), hint, fixed = TRUE)
+  expect_error(anova_stats(table), hint, fixed = TRUE)
+})
