@@ -2,6 +2,7 @@
 % Please edit documentation in R/gof.R
 \name{chisq_gof}
 \alias{chisq_gof}
+\alias{hoslem_gof}
 \title{Compute model quality}
 \usage{
 chisq_gof(x, prob = NULL, weights = NULL)
@@ -32,10 +33,15 @@ goodness-of-fit-test.
 \details{
 For vectors, this function is a convenient function for the
 \code{chisq.test()}, performing goodness-of-fit test. For
-\code{glm}-objects, this function performs a goodness-of-fit test.
+\code{glm}-objects, the test uses the Pearson chi-squared statistic.
 A well-fitting model shows \emph{no} significant difference between the
 model and the observed data, i.e. the reported p-values should be
 greater than 0.05.
+
+Use \code{\link[performance:performance_hosmer]{performance::performance_hosmer()}} for the Hosmer-Lemeshow test
+formerly available as \code{hoslem_gof()}. It supports binomial models
+fitted with \code{glm()} or \code{lme4::glmer()}. Its \code{n_bins} argument
+replaces \code{n.bins}.
 }
 \examples{
 data(efc)
