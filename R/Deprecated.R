@@ -1,11 +1,23 @@
 #' @title Deprecated functions
 #' @name r2
+#' @aliases odds_to_rr
 #' @description A list of deprecated functions.
 #'
 #' @param x An object.
 #' @param ... Currently not used.
 #'
+#' @details Use [effectsize::oddsratio_to_riskratio()] for the conversion
+#' formerly provided by `odds_to_rr()`. Pass a fitted logistic regression
+#' model to convert its odds ratios to risk ratios. The function uses the
+#' fitted risk at the model intercept as `p0` by default. Supply `p0` to
+#' choose a reference risk.
+#'
 #' @return Nothing.
+#'
+#' @examples
+#' model <- glm(am ~ vs, data = mtcars, family = binomial())
+#' p0 <- predict(model, newdata = data.frame(vs = 0), type = "response")
+#' effectsize::oddsratio_to_riskratio(model, p0 = p0)
 #'
 #' @export
 r2 <- function(x) {
