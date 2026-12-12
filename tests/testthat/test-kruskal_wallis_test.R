@@ -66,3 +66,17 @@ test_that("weighted kruskal_wallis_test reports chi-squared and df for more than
   expect_equal(out$df, 2, ignore_attr = TRUE)
   expect_equal(out$p, unname(ref$p.value), ignore_attr = TRUE)
 })
+
+test_that("weighted kruskal_wallis_test explains when too few groups remain", {
+  data <- data.frame(
+    y = c(1, 2, NA, NA, 5, 6),
+    g = rep(c("a", "b", "c"), each = 2),
+    w = c(1, 1, 1, 1, NA, NA)
+  )
+  error_message <- "requires at least two groups"
+
+  expect_error(kruskal_wallis_test(data, "y", "g", weights = "w"), error_message)
+
+  data$w <- NA_real_
+  expect_error(kruskal_wallis_test(data, "y", "g", weights = "w"), error_message)
+})
