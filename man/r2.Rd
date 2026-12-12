@@ -2,6 +2,7 @@
 % Please edit documentation in R/Deprecated.R
 \name{r2}
 \alias{r2}
+\alias{odds_to_rr}
 \alias{cohens_f}
 \alias{eta_sq}
 \alias{epsilon_sq}
@@ -49,4 +50,32 @@ Nothing.
 }
 \description{
 A list of deprecated functions.
+}
+\details{
+Use \code{\link[effectsize:oddsratio_to_riskratio]{effectsize::oddsratio_to_riskratio()}} for the conversion
+formerly provided by \code{odds_to_rr()}. Pass a fitted logistic regression
+model to convert its odds ratios to risk ratios. The function uses the
+fitted risk at the model intercept as \code{p0} by default. Supply \code{p0} to
+choose a reference risk.
+
+For an interaction model, compare fitted risks at specific predictor
+values. Pass the fitted model to \code{\link[stats:predict]{stats::predict()}} with
+\code{type = "response"} for a reference profile and a comparison profile.
+Divide the comparison risk by the reference risk to get the risk ratio.
+}
+\examples{
+model <- glm(am ~ vs, data = mtcars, family = binomial())
+p0 <- predict(model, newdata = data.frame(vs = 0), type = "response")
+effectsize::oddsratio_to_riskratio(model, p0 = p0)
+
+# Compare 20 mpg with 15 mpg at a fixed weight.
+model_with_interaction <- stats::glm(vs ~ mpg * wt,
+  data = mtcars, family = stats::binomial()
+)
+profiles <- data.frame(mpg = c(15, 20), wt = 2.5)
+risk <- stats::predict(model_with_interaction,
+  newdata = profiles, type = "response"
+)
+unname(risk[2L] / risk[1L])
+
 }
