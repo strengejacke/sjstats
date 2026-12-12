@@ -110,26 +110,35 @@ svyglm.nb <- function(formula, design, ...) {
 
 # log-likelihood function used in "svymle()"
 sjstats_loglik <- function(y, theta, eta) {
-  mu <- exp(eta)
-  return(
-    lgamma(theta + y) - lgamma(theta) - lgamma(y + 1) + theta * log(theta) + y * log(mu + (y == 0)) - (theta + y) * log(theta + mu)
-  )
+  # The negative binomial odds are exp(eta) / theta.
+  log_odds <- eta - log(theta)
+  log_q <- stats::plogis(log_odds, lower.tail = FALSE, log.p = TRUE)
+  count_term <- y * stats::plogis(log_odds, log.p = TRUE)
+  count_term[y == 0] <- 0
+  lgamma(theta + y) - lgamma(theta) - lgamma(y + 1) + theta * log_q + count_term
 }
 
 # derivative
 sjstats_deta <- function(y, theta, eta) {
-  mu <- exp(eta)
-  dmu <- y / mu - (theta + y) / (theta + mu)
-  dmu * mu
+  log_odds <- eta - log(theta)
+  y *
+    stats::plogis(log_odds, lower.tail = FALSE) -
+    theta * stats::plogis(log_odds)
 }
 
 # derivative
 sjstats_dtheta <- function(y, theta, eta) {
-  mu <- exp(eta)
-  digamma(theta + y) - digamma(theta) + log(theta) + 1 - log(theta + mu) - (y + theta) / (mu + theta)
+  log_theta <- log(theta)
+  log_odds <- eta - log_theta
+  log_q <- stats::plogis(log_odds, lower.tail = FALSE, log.p = TRUE)
+  digamma(theta + y) -
+    digamma(theta) +
+    log_q +
+    stats::plogis(log_odds) -
+    exp(log(y) - log_theta + log_q)
 }
 
 # score function, combines derivatives
 sjstats_score <- function(y, theta, eta) {
-  cbind(sjstats_dtheta(y, theta,eta), sjstats_deta(y, theta, eta))
+  cbind(sjstats_dtheta(y, theta, eta), sjstats_deta(y, theta, eta))
 }
