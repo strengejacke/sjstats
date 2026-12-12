@@ -57,31 +57,17 @@ kruskal_wallis_test <- function(data,
   # sanity checks
   .sanitize_htest_input(data, select, by, weights, test = "kruskal_wallis_test")
 
-  # does select indicate more than one variable?
-  if (length(select) > 1) {
-    # we convert the data into long format, and create a grouping variable
-    data <- datawizard::data_to_long(data[select], names_to = "group", values_to = "scale")
-    by <- select[2]
-    select <- select[1]
-    # after converting to long, we have the "grouping" variable first in the data
-    colnames(data) <- c(by, select)
-  }
-
-  # get data
-  dv <- data[[select]]
-  grp <- data[[by]]
-
-  # coerce to factor
-  grp <- datawizard::to_factor(grp)
+  test_data <- .rank_test_data(data, select, by, weights)
+  grp <- datawizard::to_factor(test_data$group)
 
   # only two groups allowed
   if (insight::n_unique(grp) < 2) {
     insight::format_error("At least two groups are required, i.e. data must have at least two unique levels in `by` for `kruskal_wallis_test()`.") # nolint
   }
   if (is.null(weights)) {
-    .calculate_kw(dv, grp, group_labels = c(select, by))
+    .calculate_kw(test_data$outcome, grp, group_labels = c(select, by))
   } else {
-    .calculate_weighted_kw(dv, grp, data[[weights]], group_labels = c(select, by))
+    .calculate_weighted_kw(test_data$outcome, grp, test_data$weights, group_labels = c(select, by))
   }
 }
 

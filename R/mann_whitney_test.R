@@ -154,22 +154,8 @@ mann_whitney_test <- function(data,
     insight::format_error("Argument `alternative` must be `two.sided` if `weights` are specified.")
   }
 
-  # does select indicate more than one variable?
-  if (length(select) > 1) {
-    # we convert the data into long format, and create a grouping variable
-    data <- datawizard::data_to_long(data[select], names_to = "group", values_to = "scale")
-    by <- select[2]
-    select <- select[1]
-    # after converting to long, we have the "grouping" variable first in the data
-    colnames(data) <- c(by, select)
-  }
-
-  # get data
-  dv <- data[[select]]
-  grp <- data[[by]]
-
-  # coerce to factor
-  grp <- datawizard::to_factor(grp)
+  test_data <- .rank_test_data(data, select, by, weights)
+  grp <- datawizard::to_factor(test_data$group)
 
   # only two groups allowed
   if (insight::n_unique(grp) > 2) {
@@ -177,15 +163,15 @@ mann_whitney_test <- function(data,
   }
 
   # value labels
-  group_labels <- names(attr(data[[by]], "labels", exact = TRUE))
+  group_labels <- names(attr(test_data$group, "labels", exact = TRUE))
   if (is.null(group_labels)) {
     group_labels <- levels(droplevels(grp))
   }
 
   if (is.null(weights)) {
-    .calculate_mwu(dv, grp, alternative, mu, group_labels, ...)
+    .calculate_mwu(test_data$outcome, grp, alternative, mu, group_labels, ...)
   } else {
-    .calculate_weighted_mwu(dv, grp, data[[weights]], group_labels)
+    .calculate_weighted_mwu(test_data$outcome, grp, test_data$weights, group_labels)
   }
 }
 
@@ -326,6 +312,30 @@ mann_whitney_test <- function(data,
 
 
 # helper ----------------------------------------------------------------------
+
+.rank_test_data <- function(data, select, by, weights) {
+  if (length(select) > 1L) {
+    wide <- data[select]
+    if (!is.null(weights)) {
+      weight_name <- utils::tail(make.unique(c(names(wide), ".weights")), 1L)
+      wide[[weight_name]] <- data[[weights]]
+      weights <- weight_name
+    }
+    data <- datawizard::data_to_long(
+      wide,
+      select = seq_along(select),
+      names_to = "group",
+      values_to = "scale"
+    )
+    select <- "scale"
+    by <- "group"
+  }
+  list(
+    outcome = data[[select]],
+    group = data[[by]],
+    weights = if (!is.null(weights)) data[[weights]]
+  )
+}
 
 .sanitize_htest_input <- function(data, select, by, weights, test = NULL) {
   # check if arguments are NULL
