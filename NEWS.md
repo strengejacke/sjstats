@@ -1,5 +1,8 @@
 # sjstats 0.19.1
 
+* Weighted `kruskal_wallis_test()` identifies when missing values leave fewer
+  than two groups for the test (#117).
+
 * `kruskal_wallis_test()` reports the number of groups and the observations per group that enter the test. Missing values in the outcome, grouping variable or weights no longer inflate the counts or add empty groups to the printed output.
 
 * Minor bug fixes in display of output from `kruskal_wallis_test()`.

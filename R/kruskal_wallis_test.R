@@ -141,6 +141,13 @@ kruskal_wallis_test <- function(data,
     ## TODO: paired no working. should call `friedman.test()`
     insight::format_error("Paired Kruskal-Wallis test is using weights is not implemented yet.")
   } else {
+    if (length(n_groups) < 2L) {
+      insight::format_error(
+        "The weighted Kruskal-Wallis test requires at least two groups with complete observations.",
+        "Check for missing values in the outcome, grouping variable, or weights."
+      )
+    }
+
     design <- survey::svydesign(ids = ~0, data = dat, weights = ~w)
     result <- survey::svyranktest(formula = x ~ g, design, test = "KruskalWallis")
   }
