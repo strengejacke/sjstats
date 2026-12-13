@@ -14,6 +14,15 @@
 #' @inheritParams mann_whitney_test
 #' @param paired Logical, whether to compute a paired t-test for dependent
 #' samples.
+#' @param var.equal Logical, whether to pool the variances in an independent
+#' two-sample test. The default (`FALSE`) uses Welch's test. Use
+#' [stats::var.test()] separately if you want to test for equal variances.
+#' @param details Logical, whether to print and return a table with the number
+#' of observations, means, standard deviations, standard errors and 95%
+#' confidence intervals. The table includes a difference row for two-sample
+#' and paired tests. In those tests, intervals for individual samples are
+#' two-sided. The test interval follows `alternative`. Weighted standard
+#' errors use the number of observations, consistent with the weighted test.
 #' @inherit mann_whitney_test seealso
 #'
 #' @inheritSection mann_whitney_test Which test to use
@@ -26,6 +35,8 @@
 #'
 #' @return A data frame with test results. Effectsize Cohen's _d_ is returned
 #' for larger samples (n > 20), while Hedges' _g_ is returned for smaller samples.
+#' When `details = TRUE`, the summary table is available in the `details`
+#' attribute.
 #'
 #' @references
 #' - Bender, R., Lange, S., Ziegler, A. Wichtige Signifikanztests.
@@ -57,9 +68,14 @@ t_test <- function(data,
                    weights = NULL,
                    paired = FALSE,
                    mu = 0,
-                   alternative = "two.sided") {
+                   alternative = "two.sided",
+                   var.equal = FALSE,
+                   details = FALSE) {
   insight::check_if_installed(c("datawizard", "effectsize"))
   alternative <- match.arg(alternative, choices = c("two.sided", "less", "greater"))
+  if (!is.logical(var.equal) || length(var.equal) != 1L || is.na(var.equal)) {
+    insight::format_error("`var.equal` must be TRUE or FALSE.")
+  }
 
   # sanity checks
   .sanitize_htest_input(data, select, by, weights, test = "t_test")
@@ -67,6 +83,7 @@ t_test <- function(data,
 
   # filter and remove NA
   data <- stats::na.omit(data[c(select, by, weights)])
+  paired_data <- if (isTRUE(details) && isTRUE(paired) && length(select) == 2L) data[select]
 
   # does select indicate more than one variable? We than reshape the data
   # to have one continous scale and one grouping variable
@@ -121,16 +138,20 @@ t_test <- function(data,
   }
 
   if (is.null(weights)) {
-    .calculate_ttest(dv, grp, mu, paired, alternative, group_labels, data_name)
+    .calculate_ttest(dv, grp, mu, paired, alternative, group_labels, data_name, var.equal, details, paired_data)
   } else {
-    .calculate_weighted_ttest(dv, grp, mu, paired, alternative, data[[weights]], group_labels, data_name)
+    .calculate_weighted_ttest(
+      dv, grp, mu, paired, alternative, data[[weights]], group_labels, data_name,
+      var.equal, details, paired_data
+    )
   }
 }
 
 
 # Mann-Whitney-Test for two groups --------------------------------------------
 
-.calculate_ttest <- function(dv, grp, mu, paired, alternative, group_labels, data_name) {
+.calculate_ttest <- function(dv, grp, mu, paired, alternative, group_labels, data_name,
+                             var.equal, details, paired_data) {
   insight::check_if_installed("effectsize")
   # prepare data
   if (is.null(grp)) {
@@ -145,7 +166,8 @@ t_test <- function(data,
     t_formula,
     data = tdat,
     alternative = alternative,
-    mu = mu
+    mu = mu,
+    var.equal = var.equal
   )
   test_statistic <- htest$statistic
   if (nrow(tdat) > 20) {
@@ -196,13 +218,27 @@ t_test <- function(data,
       c("N Group 1", "N Group 2")
     )
   }
+  if (isTRUE(details)) {
+    samples <- paired_data
+    if (is.null(samples)) {
+      samples <- if (is.null(grp)) {
+        stats::setNames(list(dv), group_labels[1])
+      } else {
+        split(dv, grp, drop = TRUE)
+      }
+    }
+    estimates <- as.numeric(htest$estimate)
+    center <- if (length(estimates) == 1L) estimates else estimates[1] - estimates[2]
+    attr(out, "details") <- .ttest_details(samples, center, htest$stderr, htest$conf.int, !is.null(paired_data))
+  }
   out
 }
 
 
 # Weighted Mann-Whitney-Test for two groups ----------------------------------
 
-.calculate_weighted_ttest <- function(dv, grp, mu, paired, alternative, weights, group_labels, data_name) {
+.calculate_weighted_ttest <- function(dv, grp, mu, paired, alternative, weights, group_labels, data_name,
+                                      var.equal, details, paired_data) {
   insight::check_if_installed(c("datawizard", "effectsize"))
   if (is.null(grp)) {
     dat <- stats::na.omit(data.frame(dv, weights))
@@ -246,8 +282,16 @@ t_test <- function(data,
     mu_y <- stats::weighted.mean(y_values, y_weights)
     var_y <- datawizard::weighted_sd(y_values, y_weights)^2
     se_y <- sqrt(var_y / length(y_values))
-    se <- sqrt(se_x^2 + se_y^2)
-    dof <- se^4 / (se_x^4 / (length(x_values) - 1) + se_y^4 / (length(y_values) - 1))
+    if (var.equal) {
+      n_x <- length(x_values)
+      n_y <- length(y_values)
+      dof <- n_x + n_y - 2
+      pooled_var <- ((n_x - 1) * var_x + (n_y - 1) * var_y) / dof
+      se <- sqrt(pooled_var * (1 / n_x + 1 / n_y))
+    } else {
+      se <- sqrt(se_x^2 + se_y^2)
+      dof <- se^4 / (se_x^4 / (length(x_values) - 1) + se_y^4 / (length(y_values) - 1))
+    }
     test_statistic <- (mu_x - mu_y - mu) / se
     estimate <- c(mu_x, mu_y)
     method <- "Two-Sample t-test"
@@ -316,7 +360,59 @@ t_test <- function(data,
   attr(out, "paired") <- isTRUE(paired)
   attr(out, "one_sample") <- is.null(y_values) && !isTRUE(paired)
   attr(out, "weighted") <- TRUE
+  if (isTRUE(details)) {
+    if (!is.null(paired_data)) {
+      samples <- paired_data
+      sample_weights <- list(x_weights, x_weights)
+    } else if (is.null(y_values)) {
+      samples <- stats::setNames(list(x_values), group_labels[1])
+      sample_weights <- list(x_weights)
+    } else {
+      samples <- stats::setNames(list(x_values, y_values), as.character(groups))
+      sample_weights <- list(x_weights, y_weights)
+    }
+    center <- if (length(estimate) == 1L) estimate else estimate[1] - estimate[2]
+    ci <- switch(alternative,
+      two.sided = center + c(-1, 1) * stats::qt(0.975, dof) * se,
+      less = c(-Inf, center + stats::qt(0.95, dof) * se),
+      greater = c(center - stats::qt(0.95, dof) * se, Inf)
+    )
+    attr(out, "details") <- .ttest_details(samples, center, se, ci, !is.null(paired_data), sample_weights)
+  }
   out
+}
+
+
+.ttest_details <- function(samples, test_mean, test_se, test_ci, paired, weights = NULL) {
+  n <- lengths(samples)
+  if (is.null(weights)) {
+    means <- vapply(samples, mean, numeric(1))
+    sds <- vapply(samples, stats::sd, numeric(1))
+  } else {
+    means <- unlist(Map(stats::weighted.mean, samples, weights), use.names = FALSE)
+    sds <- unlist(Map(datawizard::weighted_sd, samples, weights), use.names = FALSE)
+  }
+  se <- sds / sqrt(n)
+  sample_df <- n - 1L
+  sample_df[sample_df == 0L] <- NA_integer_
+  margin <- stats::qt(0.975, sample_df) * se
+  out <- data.frame(
+    sample = names(samples), n = n, mean = means, sd = sds, se = se,
+    CI_low = means - margin, CI_high = means + margin, row.names = NULL,
+    stringsAsFactors = FALSE
+  )
+
+  if (length(samples) == 1L) {
+    out[1L, c("CI_low", "CI_high")] <- test_ci
+    return(out)
+  }
+
+  rbind(out, data.frame(
+    sample = "Difference", n = if (paired) n[1] else NA_integer_,
+    mean = test_mean, sd = if (paired) test_se * sqrt(n[1]) else NA_real_,
+    se = test_se, CI_low = test_ci[1], CI_high = test_ci[2], row.names = NULL,
+    stringsAsFactors = FALSE
+  ))
 }
 
 
@@ -432,4 +528,9 @@ print.sj_htest_t <- function(x, ...) {
     insight::format_value(x$df, digits = 1, protect_integers = TRUE),
     insight::format_p(x$p)
   ))
+
+  details <- attr(x, "details", exact = TRUE)
+  if (!is.null(details)) {
+    print(details, row.names = FALSE)
+  }
 }

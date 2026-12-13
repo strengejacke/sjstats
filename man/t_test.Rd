@@ -11,7 +11,9 @@ t_test(
   weights = NULL,
   paired = FALSE,
   mu = 0,
-  alternative = "two.sided"
+  alternative = "two.sided",
+  var.equal = FALSE,
+  details = FALSE
 )
 }
 \arguments{
@@ -52,10 +54,23 @@ shift (for \code{wilcoxon_test()} and \code{mann_whitney_test()}). The default i
 \item{alternative}{A character string specifying the alternative hypothesis,
 must be one of \code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See \code{?t.test}
 and \code{?wilcox.test}.}
+
+\item{var.equal}{Logical, whether to pool the variances in an independent
+two-sample test. The default (\code{FALSE}) uses Welch's test. Use
+\code{\link[stats:var.test]{stats::var.test()}} separately if you want to test for equal variances.}
+
+\item{details}{Logical, whether to print and return a table with the number
+of observations, means, standard deviations, standard errors and 95\%
+confidence intervals. The table includes a difference row for two-sample
+and paired tests. In those tests, intervals for individual samples are
+two-sided. The test interval follows \code{alternative}. Weighted standard
+errors use the number of observations, consistent with the weighted test.}
 }
 \value{
 A data frame with test results. Effectsize Cohen's \emph{d} is returned
 for larger samples (n > 20), while Hedges' \emph{g} is returned for smaller samples.
+When \code{details = TRUE}, the summary table is available in the \code{details}
+attribute.
 }
 \description{
 This function performs a Student's t test for two independent

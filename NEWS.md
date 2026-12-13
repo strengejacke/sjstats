@@ -8,6 +8,9 @@
 
 * `anova_stats()` uses the matching residual row for each repeated-measures error stratum (#111).
 
+* `t_test()` can report sample and difference summaries with `details = TRUE`
+  and can pool variances in independent tests with `var.equal = TRUE` (#52).
+
 # sjstats 0.19.0
 
 * Weighted significance tests have been re-designed. The functions `weighted_ttest()`,
