@@ -229,7 +229,7 @@ crosstable_statistics <- function(data, x1 = NULL, x2 = NULL, statistics = c("au
   method.html <- ifelse(statistics == "kendall", "Kendall's &tau;",
     ifelse(statistics == "spearman", "Spearman's &rho;", # nolint
       ifelse(statistics == "pearson", "Pearson's r", # nolint
-        ifelse(statistics == "cramer", "Cramer's V", "&phi") # nolint
+        ifelse(statistics == "cramer", "Cramer's V", "&phi;") # nolint
       )
     )
   )
