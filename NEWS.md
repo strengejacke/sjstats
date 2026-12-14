@@ -1,5 +1,7 @@
 # sjstats 0.19.1
 
+* `crosstable_statistics()` returns `&phi;` (with the closing semicolon) in `method.html`.
+
 * `kruskal_wallis_test()` reports the number of groups and the observations per group that enter the test. Missing values in the outcome, grouping variable or weights no longer inflate the counts or add empty groups to the printed output.
 
 * Minor bug fixes in display of output from `kruskal_wallis_test()`.
